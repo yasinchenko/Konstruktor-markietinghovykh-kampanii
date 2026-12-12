@@ -1,0 +1,40 @@
+{
+  "report_date": "2026-12-06",
+  "fresh_unit": {
+    "date": "2026-12-06",
+    "command": "pnpm exec vitest run tests/unit --reporter=json --outputFile=generated-artifacts/vkr/chapter3-unit-tests.json",
+    "tests": 225,
+    "files": 16,
+    "passed": 225,
+    "failed": 0,
+    "skipped": 0
+  },
+  "fresh_typecheck": "passed",
+  "fresh_lint": "passed",
+  "previous_full_run": {
+    "date": "2026-12-05",
+    "tests": 262,
+    "files": 19,
+    "source": "docs/BRIEF-FIRST-ACCEPTANCE.md",
+    "note": "Overlaps the fresh unit suite. Do not sum these counts."
+  },
+  "previous_benchmark": {
+    "date": "2026-12-05T11:29:45.460Z",
+    "participants": 10000,
+    "generate_ms": 354.3291500000005,
+    "release_ms": 703.3619249999992,
+    "export_zip_ms": 352.3793860000005,
+    "zip_bytes": 1777003,
+    "node": "v24.22.3",
+    "logical_cpus": 4,
+    "source": "generated-artifacts/demo-benchmark.json"
+  },
+  "previous_restore": {
+    "date": "2026-12-05T11:37:09.128Z",
+    "elapsed_ms": 765.5333710000014,
+    "configuration_checksum_matched": true,
+    "source": "generated-artifacts/demo-recovery.json"
+  },
+  "new_real_openai_calls_for_report": 0,
+  "docker_full_run_confirmed": false
+}

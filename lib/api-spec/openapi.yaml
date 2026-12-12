@@ -1,0 +1,1053 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 1.0.0
+  description: Конструктор кампаний — первая итерация. Cookie authentication and CSRF.
+servers:
+  - url: /api
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+  /v1/auth/session:
+    get:
+      operationId: getSession
+      summary: Current account and CSRF token
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+  /v1/auth/register:
+    post:
+      operationId: registerAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "201":
+          description: Account created and signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/auth/login:
+    post:
+      operationId: loginAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/auth/logout:
+    post:
+      operationId: logoutAccount
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+  /v1/campaigns:
+    get:
+      operationId: listCampaigns
+      summary: Owner campaigns, newest updated first
+      responses:
+        "200":
+          description: Campaign list (empty for guests)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Campaign" }
+    post:
+      operationId: createCampaign
+      summary: Create guest or owned draft and its all segment
+      responses:
+        "201":
+          description: Draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+  /v1/campaigns/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getCampaign
+      responses:
+        "200":
+          description: Draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "404": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateCampaign
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignUpdate" }
+      responses:
+        "200":
+          description: Saved draft with incremented revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/claim:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: claimCampaign
+      summary: Assign guest draft to signed-in owner without copying
+      responses:
+        "200":
+          description: Claimed draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/audience:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getAudience
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: segment_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Consistent campaign, segments and participant page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AudiencePage" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/segments:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: "#/components/parameters/Revision" }
+    post:
+      operationId: createSegment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SegmentInput" }
+      responses:
+        "201":
+          description: Segment created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/segments/{segmentId}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: segmentId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: "#/components/parameters/Revision" }
+    patch:
+      operationId: updateSegment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SegmentInput" }
+      responses:
+        "200":
+          description: Segment updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteSegment
+      responses:
+        "200":
+          description: Unused non-all segment deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/audience/import:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: "#/components/parameters/Revision" }
+    post:
+      operationId: importAudience
+      deprecated: true
+      description: Disabled. Client identifiers must not be uploaded. Use audience volumes to generate platform identifiers.
+      responses:
+        "410": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/audience/generate:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: "#/components/parameters/Revision" }
+    post:
+      operationId: generateAudience
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AudienceGeneration" }
+      responses:
+        "200":
+          description: Immutable receipt for exact UUID count
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AudienceReceipt" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/audience/volumes:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: "#/components/parameters/Revision" }
+    post:
+      operationId: saveAudienceVolumes
+      summary: Save explicit volumes for every segment and generate missing stable platform identifiers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AudienceVolumes" }
+      responses:
+        "200":
+          description: Immutable idempotent receipt. Existing identifiers are never silently deleted or replaced.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AudienceReceipt" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/materials:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getMaterials
+      summary: Consistent editor snapshot; fallback is absence of an own material, never an empty body
+      responses:
+        "200":
+          description: Campaign, segments and saved materials, including temporarily disabled channels
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MaterialsSnapshot" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/materials/{segmentId}/{channel}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: segmentId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: channel, in: path, required: true, schema: { type: string, enum: [email, sms] } }
+      - { $ref: "#/components/parameters/Revision" }
+    put:
+      operationId: saveMaterial
+      summary: Upsert only this segment/channel; draft fields may be empty
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MaterialInput" }
+      responses:
+        "200":
+          description: Saved with new campaign revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteMaterial
+      summary: Remove own variant to return to all fallback; explicit revision-protected action
+      responses:
+        "200":
+          description: Campaign with new revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/preview:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: previewMaterial
+      summary: Read-only test preview of unsaved fields or own/all saved material; never assigns codes or links
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MaterialPreviewInput" }
+      responses:
+        "200":
+          description: Explicitly synthetic preview, not a released material
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MaterialPreview" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/assistant:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: "#/components/parameters/Revision" }
+    post:
+      operationId: suggestCampaign
+      summary: Explicit paid request; same request_id replays without another model call. Never writes brief, materials or modules.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantInput" }
+      responses:
+        "200":
+          description: Review-only proposal from a bounded model call
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantSuggestion" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/workspace:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getCampaignWorkspace
+      responses:
+        "200":
+          description: Saved proposals, mechanics, assets, validation, keys and statistics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignWorkspace" }
+    post:
+      operationId: actCampaignWorkspace
+      parameters:
+        - { $ref: "#/components/parameters/Revision" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkspaceInput" }
+      responses:
+        "200":
+          description: Action accepted; generation jobs are polled through workspace
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkspaceResult" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/campaigns/{id}/results:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getCampaignResults
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: external_id, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Owner or X-API-Key scoped read; successive pages can reflect later attempts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignResults" }
+  /v1/campaigns/{id}/export:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: exportCampaign
+      parameters:
+        - { name: format, in: query, required: true, schema: { type: string, enum: [csv, html, sms, zip, json] } }
+      responses:
+        "200":
+          description: Consistent selected edition; files never allocate codes or attempts
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+  /v1/campaigns/{id}/assets:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: uploadCampaignAsset
+      parameters:
+        - { $ref: "#/components/parameters/Revision" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/AssetUpload" }
+      responses:
+        "201":
+          description: Validated and saved in PostgreSQL, linked to this email
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+  /v1/campaigns/{id}/assets/{assetId}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: assetId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: readCampaignAsset
+      responses:
+        "200":
+          description: Authenticated image
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+    delete:
+      operationId: removeCampaignAsset
+      parameters:
+        - { $ref: "#/components/parameters/Revision" }
+      responses:
+        "200":
+          description: Unlinked and removed image
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+  /v1/game/{token}:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPublicGame
+      responses:
+        "200":
+          description: Token grants access to a participant record, not identity verification
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicGame" }
+    post:
+      operationId: playPublicGame
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GameAttempt" }
+      responses:
+        "200":
+          description: Persisted outcome or idempotent replay
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicGame" }
+  /v1/game/{token}/visit:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: recordGameVisit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GameAttempt" }
+      responses:
+        "200":
+          description: Explicit client-visible visit; never increments on GET or prefetch
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+components:
+  parameters:
+    Revision:
+      name: If-Match
+      in: header
+      required: true
+      schema: { type: string }
+  responses:
+    Error:
+      description: Request error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiProblem" }
+  schemas:
+    PromoSettings:
+      type: object
+      additionalProperties: false
+      required: [kind, common_value, prefix, suffix_len]
+      properties:
+        kind: { type: string, enum: [common, individual] }
+        common_value: { type: string, maxLength: 64 }
+        prefix: { type: string, maxLength: 12 }
+        suffix_len: { type: integer, minimum: 6, maximum: 24 }
+    WheelSector:
+      type: object
+      additionalProperties: false
+      required: [label, prize, weight, color, rule]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 200 }
+        prize: { type: [string, "null"], maxLength: 300 }
+        weight: { type: integer, minimum: 0, maximum: 10000 }
+        color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        rule:
+          anyOf:
+            - { $ref: "#/components/schemas/PromoSettings" }
+            - { type: "null" }
+    WheelSettings:
+      type: object
+      additionalProperties: false
+      required: [title, description, max_attempts, sectors]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        max_attempts: { type: integer, minimum: 1, maximum: 10 }
+        sectors:
+          type: array
+          minItems: 2
+          maxItems: 12
+          items: { $ref: "#/components/schemas/WheelSector" }
+    CampaignMechanics:
+      type: object
+      additionalProperties: false
+      required: [direct, wheel]
+      properties:
+        direct:
+          anyOf:
+            - { $ref: "#/components/schemas/PromoSettings" }
+            - { type: "null" }
+        wheel:
+          anyOf:
+            - { $ref: "#/components/schemas/WheelSettings" }
+            - { type: "null" }
+    CascadeStep:
+      type: object
+      additionalProperties: false
+      required: [id, channel, delay_hours, condition, external_event]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 40 }
+        channel: { type: string, enum: [email, sms] }
+        delay_hours: { type: integer, minimum: 0, maximum: 8760 }
+        condition: { type: string, maxLength: 1000 }
+        external_event: { type: string, maxLength: 300 }
+    PlanAudienceSegment:
+      type: object
+      additionalProperties: false
+      required: [key, name, criteria]
+      properties:
+        key: { type: string, minLength: 1, maxLength: 40, pattern: "^[a-z][a-z0-9_-]*$" }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        criteria: { type: string, maxLength: 4000 }
+    CampaignPlan:
+      type: object
+      additionalProperties: false
+      required: [concept, appeal, rationale, offer, terms, channels, email, sms, cascade, mechanics, assumptions, questions]
+      properties:
+        concept: { type: string, minLength: 1, maxLength: 500 }
+        appeal: { type: string, maxLength: 300 }
+        rationale: { type: string, maxLength: 2000 }
+        offer: { type: string, maxLength: 5000 }
+        terms: { type: string, maxLength: 10000 }
+        audience:
+          type: array
+          items: { $ref: "#/components/schemas/PlanAudienceSegment" }
+        channels:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items: { type: string, enum: [email, sms] }
+        email:
+          anyOf:
+            - { $ref: "#/components/schemas/MaterialInput" }
+            - { type: "null" }
+        sms:
+          anyOf:
+            - { $ref: "#/components/schemas/MaterialInput" }
+            - { type: "null" }
+        cascade:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { $ref: "#/components/schemas/CascadeStep" }
+        mechanics: { $ref: "#/components/schemas/CampaignMechanics" }
+        assumptions:
+          type: array
+          maxItems: 20
+          items: { type: string, maxLength: 1000 }
+        questions:
+          type: array
+          maxItems: 20
+          items: { type: string, maxLength: 1000 }
+    CampaignProposal:
+      type: object
+      required: [id, parent_id, basis_revision, applied_revision, status, plan, findings, reviewed, stale, events, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        parent_id: { type: [string, "null"] }
+        basis_revision: { type: integer }
+        applied_revision: { type: [integer, "null"] }
+        status: { type: string, enum: [prepared, checked, needs_clarification, approved, rejected] }
+        plan: { $ref: "#/components/schemas/CampaignPlan" }
+        findings:
+          type: array
+          items: { $ref: "#/components/schemas/AssistantFinding" }
+        reviewed: { type: boolean }
+        stale: { type: boolean }
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/ProposalEvent" }
+        created_at: { type: string }
+    ProposalEvent:
+      type: object
+      required: [action, acknowledged, created_at]
+      properties:
+        action: { type: string }
+        acknowledged: { type: boolean }
+        created_at: { type: string }
+    CampaignJob:
+      type: object
+      required: [id, action, status, message, reserved_calls, calls, input_tokens, output_tokens, created_at]
+      properties:
+        id: { type: string }
+        action: { type: string }
+        status: { type: string, enum: [pending, succeeded, failed] }
+        message: { type: string }
+        reserved_calls: { type: integer }
+        calls: { type: integer }
+        input_tokens: { type: integer }
+        output_tokens: { type: integer }
+        created_at: { type: string }
+    CampaignAsset:
+      type: object
+      required: [id, filename, mime, segment_id]
+      properties:
+        id: { type: string }
+        filename: { type: string }
+        mime: { type: string }
+        segment_id: { type: [string, "null"] }
+    CampaignKey:
+      type: object
+      required: [id, label, created_at, revoked_at]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        created_at: { type: string }
+        revoked_at: { type: [string, "null"] }
+    CampaignStats:
+      type: object
+      required: [participants, visits, attempts, prizes, personal_codes]
+      properties:
+        participants: { type: integer }
+        visits: { type: integer }
+        attempts: { type: integer }
+        prizes: { type: integer }
+        personal_codes: { type: integer }
+    CampaignWorkspace:
+      type: object
+      required: [campaign, proposals, jobs, mechanics, assets, keys, validation, stats, selected_proposal_id]
+      properties:
+        campaign: { $ref: "#/components/schemas/Campaign" }
+        selected_proposal_id: { type: [string, "null"] }
+        proposals:
+          type: array
+          items: { $ref: "#/components/schemas/CampaignProposal" }
+        jobs:
+          type: array
+          items: { $ref: "#/components/schemas/CampaignJob" }
+        mechanics: { $ref: "#/components/schemas/CampaignMechanics" }
+        assets:
+          type: array
+          items: { $ref: "#/components/schemas/CampaignAsset" }
+        keys:
+          type: array
+          items: { $ref: "#/components/schemas/CampaignKey" }
+        validation:
+          type: array
+          items: { $ref: "#/components/schemas/AssistantFinding" }
+        stats: { $ref: "#/components/schemas/CampaignStats" }
+    WorkspaceInput:
+      type: object
+      additionalProperties: false
+      required: [action, request_id]
+      properties:
+        action: { type: string, enum: [prepare, choose, confirm, generate, refine, alternatives, edit, review, approve, apply, reject, manual, mechanics, release, stop, duplicate, key, revoke] }
+        request_id: { type: string, format: uuid }
+        proposal_id: { type: string, format: uuid }
+        instruction: { type: string, maxLength: 5000 }
+        count: { type: integer, enum: [2, 3] }
+        acknowledged: { type: boolean }
+        plan: { $ref: "#/components/schemas/CampaignPlan" }
+        mechanics: { $ref: "#/components/schemas/CampaignMechanics" }
+        label: { type: string, maxLength: 100 }
+        key_id: { type: string, format: uuid }
+    WorkspaceResult:
+      type: object
+      required: [workspace, campaign_copy, secret]
+      properties:
+        workspace: { $ref: "#/components/schemas/CampaignWorkspace" }
+        campaign_copy:
+          anyOf:
+            - { $ref: "#/components/schemas/Campaign" }
+            - { type: "null" }
+        secret: { type: [string, "null"] }
+    AssetUpload:
+      type: object
+      required: [file, segment_id]
+      properties:
+        file: { type: string, format: binary }
+        segment_id: { type: string, format: uuid }
+    ResultAttempt:
+      type: object
+      required: [id, number, sector_id, sector, prize, code, created_at]
+      properties:
+        id: { type: string }
+        number: { type: integer }
+        sector_id: { type: string, format: uuid }
+        sector: { type: string }
+        prize: { type: [string, "null"] }
+        code: { type: [string, "null"] }
+        created_at: { type: string }
+    ParticipantResult:
+      type: object
+      required: [id, external_id, segment, game_url, direct_code, attempts, email, sms]
+      properties:
+        id: { type: string }
+        external_id: { type: string }
+        segment: { type: string }
+        game_url: { type: [string, "null"] }
+        direct_code: { type: [string, "null"] }
+        attempts:
+          type: array
+          items: { $ref: "#/components/schemas/ResultAttempt" }
+        email: { type: [string, "null"] }
+        sms: { type: [string, "null"] }
+    CampaignResults:
+      type: object
+      required: [campaign_number, revision, selected_proposal_id, common_code, results, next_cursor, total]
+      properties:
+        campaign_number: { type: integer }
+        revision: { type: integer }
+        selected_proposal_id: { type: [string, "null"] }
+        common_code: { type: [string, "null"] }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/ParticipantResult" }
+        next_cursor: { type: [string, "null"] }
+        total: { type: integer }
+    GameAttempt:
+      type: object
+      additionalProperties: false
+      required: [request_id]
+      properties:
+        request_id: { type: string, format: uuid }
+    PublicGame:
+      type: object
+      required: [title, description, status, remaining, sectors, attempts, request_result, can_play, message]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        status: { type: string }
+        remaining: { type: integer }
+        can_play: { type: boolean }
+        message: { type: string }
+        sectors:
+          type: array
+          items:
+            type: object
+            required: [id, label, color]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              color: { type: string }
+        attempts:
+          type: array
+          items: { $ref: "#/components/schemas/ResultAttempt" }
+        request_result:
+          anyOf:
+            - { $ref: "#/components/schemas/ResultAttempt" }
+            - { type: "null" }
+    AssistantInput:
+      type: object
+      additionalProperties: false
+      required: [request_id, operation, segment_id, channel, tone, material]
+      properties:
+        request_id: { type: string, format: uuid }
+        operation: { type: string, enum: [brief, generate, shorten, tone, check] }
+        segment_id: { type: [string, "null"], format: uuid }
+        channel: { type: [string, "null"], enum: [email, sms, null] }
+        tone: { type: string, enum: [neutral, friendly, formal] }
+        material:
+          anyOf:
+            - { $ref: "#/components/schemas/MaterialInput" }
+            - { type: "null" }
+    AssistantBrief:
+      type: object
+      additionalProperties: false
+      required: [goal, offer, terms]
+      properties:
+        goal: { type: string, maxLength: 5000 }
+        offer: { type: string, maxLength: 5000 }
+        terms: { type: string, maxLength: 10000 }
+    AssistantFinding:
+      type: object
+      additionalProperties: false
+      required: [severity, field, message]
+      properties:
+        severity: { type: string, enum: [info, warning, error] }
+        field: { type: string, maxLength: 80 }
+        message: { type: string, maxLength: 1000 }
+    AssistantProposal:
+      type: object
+      additionalProperties: false
+      required: [summary, material, brief, findings]
+      properties:
+        summary: { type: string, maxLength: 2000 }
+        material:
+          anyOf:
+            - { $ref: "#/components/schemas/MaterialInput" }
+            - { type: "null" }
+        brief:
+          anyOf:
+            - { $ref: "#/components/schemas/AssistantBrief" }
+            - { type: "null" }
+        findings:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/AssistantFinding" }
+    AssistantSuggestion:
+      type: object
+      required: [request_id, operation, segment_id, channel, basis_revision, model, prompt_version, proposal]
+      properties:
+        request_id: { type: string, format: uuid }
+        operation: { type: string, enum: [brief, generate, shorten, tone, check] }
+        segment_id: { type: [string, "null"] }
+        channel: { type: [string, "null"], enum: [email, sms, null] }
+        basis_revision: { type: integer }
+        model: { type: string }
+        prompt_version: { type: string }
+        proposal: { $ref: "#/components/schemas/AssistantProposal" }
+    MaterialInput:
+      type: object
+      additionalProperties: false
+      required: [subject, preheader, headline, body, cta_label, cta_url, accent]
+      properties:
+        subject: { type: string, maxLength: 200 }
+        preheader: { type: string, maxLength: 300 }
+        headline: { type: string, maxLength: 300 }
+        body: { type: string, maxLength: 10000 }
+        cta_label: { type: string, maxLength: 120 }
+        cta_url: { type: string, maxLength: 2048 }
+        accent: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+    Material:
+      type: object
+      required: [id, segment_id, channel, fields]
+      properties:
+        id: { type: string, format: uuid }
+        segment_id: { type: string, format: uuid }
+        channel: { type: string, enum: [email, sms] }
+        fields: { $ref: "#/components/schemas/MaterialInput" }
+    MaterialSegment:
+      type: object
+      required: [id, key, name]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+        name: { type: string }
+    MaterialsSnapshot:
+      type: object
+      required: [campaign, segments, materials]
+      properties:
+        campaign: { $ref: "#/components/schemas/Campaign" }
+        segments: { type: array, items: { $ref: "#/components/schemas/MaterialSegment" } }
+        materials: { type: array, items: { $ref: "#/components/schemas/Material" } }
+    MaterialPreviewInput:
+      type: object
+      additionalProperties: false
+      required: [segment_id, channel]
+      properties:
+        segment_id: { type: string, format: uuid }
+        channel: { type: string, enum: [email, sms] }
+        material: { $ref: "#/components/schemas/MaterialInput" }
+    MaterialPreview:
+      type: object
+      required: [test_only, source_segment_id, subject, html, sms, warnings]
+      properties:
+        test_only: { type: boolean, enum: [true] }
+        source_segment_id: { type: string, format: uuid }
+        subject: { type: [string, "null"] }
+        html: { type: [string, "null"] }
+        sms: { type: [string, "null"] }
+        warnings: { type: array, items: { type: string } }
+    SegmentInput:
+      type: object
+      additionalProperties: false
+      required: [key, name, criteria]
+      properties:
+        key: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$", maxLength: 64 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        criteria: { type: string, maxLength: 5000 }
+    AudienceSegment:
+      type: object
+      required: [id, key, name, criteria, count, in_use, planned_count]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+        name: { type: string }
+        criteria: { type: string }
+        count: { type: integer }
+        planned_count: { type: [integer, "null"], minimum: 0, maximum: 10000 }
+        in_use: { type: boolean }
+    AudienceParticipant:
+      type: object
+      required: [id, external_id, segment_id, origin]
+      properties:
+        id: { type: string, format: uuid }
+        external_id: { type: string }
+        segment_id: { type: string, format: uuid }
+        origin: { type: string, enum: [csv, generated] }
+    AudiencePage:
+      type: object
+      required: [campaign, segments, participants, total, filtered_total, page, page_size]
+      properties:
+        campaign: { $ref: "#/components/schemas/Campaign" }
+        segments: { type: array, items: { $ref: "#/components/schemas/AudienceSegment" } }
+        participants: { type: array, items: { $ref: "#/components/schemas/AudienceParticipant" } }
+        total: { type: integer }
+        filtered_total: { type: integer }
+        page: { type: integer }
+        page_size: { type: integer }
+    AudienceImport:
+      type: object
+      additionalProperties: false
+      required: [file, request_id]
+      properties:
+        file: { type: string, format: binary }
+        request_id: { type: string, format: uuid }
+    AudienceGeneration:
+      type: object
+      additionalProperties: false
+      required: [segment_id, count, request_id]
+      properties:
+        segment_id: { type: string, format: uuid }
+        count: { type: integer, minimum: 1, maximum: 10000 }
+        request_id: { type: string, format: uuid }
+    AudienceVolume:
+      type: object
+      additionalProperties: false
+      required: [segment_id, count]
+      properties:
+        segment_id: { type: string, format: uuid }
+        count: { type: integer, minimum: 0, maximum: 10000 }
+    AudienceVolumes:
+      type: object
+      additionalProperties: false
+      required: [request_id, segments]
+      properties:
+        request_id: { type: string, format: uuid }
+        segments:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/AudienceVolume" }
+    AudienceReceipt:
+      type: object
+      required: [request_id, added, total, revision]
+      properties:
+        request_id: { type: string, format: uuid }
+        added: { type: integer }
+        total: { type: integer }
+        revision: { type: integer }
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+    Account:
+      type: object
+      required: [id, identity]
+      properties:
+        id: { type: string }
+        identity: { type: string }
+    Session:
+      type: object
+      required: [user, csrf_token]
+      properties:
+        user:
+          anyOf:
+            - { $ref: "#/components/schemas/Account" }
+            - { type: "null" }
+        csrf_token: { type: string }
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [identity, password]
+      properties:
+        identity: { type: string, minLength: 3, maxLength: 254 }
+        password: { type: string, minLength: 8, maxLength: 128 }
+    Campaign:
+      type: object
+      required: [id, campaign_number, title, organization_name, goal, offer, terms, emotion, status, revision, step, use_email, use_sms, use_promo, use_game, starts_at, ends_at, created_at, updated_at, is_guest, guest_until]
+      properties:
+        id: { type: string }
+        campaign_number:
+          type: integer
+          minimum: 1
+          readOnly: true
+          description: Постоянный глобально уникальный номер кампании для задач CRM. Назначается базой данных; пропуски в нумерации допустимы.
+        title: { type: string }
+        organization_name: { type: string, maxLength: 200, description: "Название организации клиента, не платформы. Обязательно перед запуском ИИ." }
+        goal: { type: string }
+        offer: { type: string }
+        terms: { type: string }
+        emotion:
+          type: [string, "null"]
+          enum: [gratitude, joy, surprise, care, curiosity, calm, null]
+        status: { type: string, enum: [draft, released, stopped] }
+        revision: { type: integer }
+        step: { type: integer, minimum: 1, maximum: 6 }
+        use_email: { type: boolean }
+        use_sms: { type: boolean }
+        use_promo: { type: boolean }
+        use_game: { type: boolean }
+        starts_at: { type: [string, "null"] }
+        ends_at: { type: [string, "null"] }
+        created_at: { type: string }
+        updated_at: { type: string }
+        is_guest: { type: boolean }
+        guest_until: { type: [string, "null"] }
+    CampaignUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        title: { type: string, maxLength: 200 }
+        organization_name: { type: string, maxLength: 200 }
+        goal: { type: string, maxLength: 5000 }
+        offer: { type: string, maxLength: 5000 }
+        terms: { type: string, maxLength: 10000 }
+        emotion:
+          type: [string, "null"]
+          enum: [gratitude, joy, surprise, care, curiosity, calm, null]
+        step: { type: integer, minimum: 1, maximum: 6 }
+        use_email: { type: boolean }
+        use_sms: { type: boolean }
+        use_promo: { type: boolean }
+        use_game: { type: boolean }
+        starts_at: { type: [string, "null"], format: date-time }
+        ends_at: { type: [string, "null"], format: date-time }
+    ApiProblem:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        field: { type: string }
+        revision: { type: integer }
+        line: { type: integer, description: Physical CSV line, starting at 1 }

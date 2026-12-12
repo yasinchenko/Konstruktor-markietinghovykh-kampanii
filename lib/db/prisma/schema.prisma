@@ -1,0 +1,344 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model api_key {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id String    @db.Uuid
+  label       String
+  secret_hash String    @unique
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  revoked_at  DateTime? @db.Timestamptz(6)
+  campaign    campaign  @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model asset {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id String     @db.Uuid
+  filename    String
+  mime        String
+  data        Bytes
+  campaign    campaign   @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  material    material[]
+
+  @@unique([campaign_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model author_account {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identity      String     @unique
+  password_hash String
+  created_at    DateTime   @default(now()) @db.Timestamptz(6)
+  campaign      campaign[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model campaign {
+  campaign_number Int            @unique @default(autoincrement())
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id       String?         @db.Uuid
+  guest_hash     String?         @unique
+  guest_until    DateTime?       @db.Timestamptz(6)
+  title          String          @default("")
+  organization_name String       @default("")
+  goal           String          @default("")
+  emotion        String?
+  offer          String          @default("")
+  terms          String          @default("")
+  starts_at      DateTime?       @db.Timestamptz(6)
+  ends_at        DateTime?       @db.Timestamptz(6)
+  status         String          @default("draft")
+  revision       Int             @default(1)
+  step           Int             @default(1) @db.SmallInt
+  use_email      Boolean         @default(false)
+  use_sms        Boolean         @default(false)
+  use_promo      Boolean         @default(false)
+  use_game       Boolean         @default(false)
+  created_at     DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime        @default(now()) @db.Timestamptz(6)
+  released_at    DateTime?       @db.Timestamptz(6)
+  api_key        api_key[]
+  asset          asset[]
+  author_account author_account? @relation(fields: [owner_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  material       material[]
+  participant    participant[]
+  personal_code  personal_code[]
+  promo_rule     promo_rule[]
+  segment        segment[]
+  spin           spin[]
+  wheel          wheel?
+  audience_operation audience_operation[]
+  assistant_request assistant_request[]
+  selected_proposal_id String? @db.Uuid
+  release_edition Json?
+  campaign_proposal campaign_proposal[]
+  workspace_operation workspace_operation[]
+  proposal_event proposal_event[]
+
+  @@index([owner_id, updated_at(sort: Desc)], map: "campaign_owner_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model material {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id String   @db.Uuid
+  segment_id  String   @db.Uuid
+  channel     String
+  subject     String?
+  preheader   String?
+  headline    String?
+  body        String   @default("")
+  cta_label   String?
+  cta_url     String?
+  accent      String   @default("#24565A") @db.VarChar(7)
+  asset_id    String?  @db.Uuid
+  asset       asset?   @relation(fields: [campaign_id, asset_id], references: [campaign_id, id], onDelete: NoAction, onUpdate: NoAction)
+  campaign    campaign @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  segment     segment  @relation(fields: [campaign_id, segment_id], references: [campaign_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([campaign_id, segment_id, channel])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model participant {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id   String          @db.Uuid
+  segment_id    String          @db.Uuid
+  external_id   String          @db.VarChar(128)
+  origin        String
+  game_token    String?         @unique @db.Uuid
+  visits        Int             @default(0)
+  campaign      campaign        @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  segment       segment         @relation(fields: [campaign_id, segment_id], references: [campaign_id, id], onDelete: NoAction, onUpdate: NoAction)
+  personal_code personal_code[]
+  spin          spin[]
+  game_visit    game_visit[]
+
+  @@unique([campaign_id, external_id])
+  @@unique([campaign_id, id])
+  @@index([campaign_id, segment_id], map: "participant_segment_idx")
+}
+
+/// An immutable proposal edition; approval/application events are append-only.
+model campaign_proposal {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id String @db.Uuid
+  parent_id String? @db.Uuid
+  basis_revision Int
+  brief_snapshot Json
+  applied_snapshot Json?
+  applied_revision Int?
+  status String
+  plan Json
+  findings Json
+  reviewed Boolean @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  campaign campaign @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@unique([campaign_id, id])
+  @@index([campaign_id, created_at])
+}
+
+model proposal_event {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id String @db.Uuid
+  proposal_id String @db.Uuid
+  action String
+  request_id String @db.Uuid
+  acknowledged Boolean @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  campaign campaign @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@index([campaign_id, proposal_id])
+}
+
+/// Deliberately independent of campaign lifetime: cleanup cannot refund AI quota.
+model campaign_job {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id String @db.Uuid
+  request_id String @db.Uuid
+  fingerprint String @db.VarChar(64)
+  action String
+  status String
+  message String @default("")
+  reserved_calls Int
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  ai_call ai_call[]
+  @@unique([campaign_id, request_id])
+  @@index([status, created_at])
+}
+
+model ai_call {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  job_id String @db.Uuid
+  phase String
+  status String @default("reserved")
+  provider_response_id String?
+  input_tokens Int @default(0)
+  output_tokens Int @default(0)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  campaign_job campaign_job @relation(fields: [job_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@index([job_id])
+}
+
+model workspace_operation {
+  campaign_id String @db.Uuid
+  request_id String @db.Uuid
+  fingerprint String @db.VarChar(64)
+  result Json
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  campaign campaign @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@id([campaign_id, request_id])
+}
+
+model game_visit {
+  participant_id String @db.Uuid
+  request_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  participant participant @relation(fields: [participant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@id([participant_id, request_id])
+}
+
+model personal_code {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id    String      @db.Uuid
+  participant_id String      @db.Uuid
+  rule_id        String      @db.Uuid
+  spin_id        String?     @unique @db.Uuid
+  value          String      @db.VarChar(64)
+  issued_at      DateTime    @default(now()) @db.Timestamptz(6)
+  campaign       campaign    @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  participant    participant @relation(fields: [campaign_id, participant_id], references: [campaign_id, id], onDelete: NoAction, onUpdate: NoAction)
+  spin           spin?       @relation(fields: [campaign_id, participant_id, spin_id], references: [campaign_id, participant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  promo_rule     promo_rule  @relation(fields: [campaign_id, rule_id], references: [campaign_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([campaign_id, value])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model promo_rule {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id   String          @db.Uuid
+  sector_id     String?         @db.Uuid
+  kind          String
+  common_value  String?         @db.VarChar(64)
+  prefix        String          @default("") @db.VarChar(12)
+  suffix_len    Int             @default(10) @db.SmallInt
+  personal_code personal_code[]
+  campaign      campaign        @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sector        sector?         @relation(fields: [campaign_id, sector_id], references: [campaign_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([campaign_id, common_value])
+  @@unique([campaign_id, id])
+  @@unique([campaign_id, sector_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sector {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id String      @db.Uuid
+  position    Int         @db.SmallInt
+  label       String
+  prize       String?
+  weight      Int
+  color       String      @db.VarChar(7)
+  promo_rule  promo_rule?
+  wheel       wheel       @relation(fields: [campaign_id], references: [campaign_id], onDelete: Cascade, onUpdate: NoAction)
+  spin        spin[]
+
+  @@unique([campaign_id, id])
+  @@unique([campaign_id, position])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model segment {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id String        @db.Uuid
+  key         String        @db.VarChar(64)
+  name        String
+  criteria    String        @default("")
+  planned_count Int?
+  material    material[]
+  participant participant[]
+  campaign    campaign      @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([campaign_id, id])
+  @@unique([campaign_id, key])
+}
+
+// Immutable receipts contain counts/version only, never uploaded identifiers.
+model audience_operation {
+  campaign_id String   @db.Uuid
+  request_id  String   @db.Uuid
+  fingerprint String  @db.VarChar(64)
+  result      Json
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  campaign    campaign @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([campaign_id, request_id])
+}
+
+// Bounded paid attempts and idempotent replies survive server restarts.
+model assistant_request {
+  campaign_id String   @db.Uuid
+  request_id  String   @db.Uuid
+  fingerprint String  @db.VarChar(64)
+  quota_key   String  @db.VarChar(64)
+  status      String
+  result      Json?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  campaign    campaign @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([campaign_id, request_id])
+  @@index([created_at])
+  @@index([quota_key, created_at])
+}
+
+// Separate from campaign lifetime: deleting/expiring a guest must not reset the
+// paid-attempt budget. Contains no prompt, proposal, cookie or participant data.
+model assistant_usage {
+  campaign_id String   @db.Uuid
+  request_id  String   @db.Uuid
+  quota_key   String   @db.VarChar(64)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([campaign_id, request_id])
+  @@index([created_at])
+  @@index([quota_key, created_at])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model spin {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaign_id    String         @db.Uuid
+  participant_id String         @db.Uuid
+  sector_id      String         @db.Uuid
+  number         Int            @db.SmallInt
+  request_id     String         @db.Uuid
+  created_at     DateTime       @default(now()) @db.Timestamptz(6)
+  // The database enforces one code per spin via spin_id UNIQUE.
+  // Prisma cannot infer composite uniqueness from that scalar constraint.
+  personal_code  personal_code[]
+  campaign       campaign       @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  participant    participant    @relation(fields: [campaign_id, participant_id], references: [campaign_id, id], onDelete: NoAction, onUpdate: NoAction)
+  sector         sector         @relation(fields: [campaign_id, sector_id], references: [campaign_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([campaign_id, participant_id, id])
+  @@unique([participant_id, number])
+  @@unique([participant_id, request_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model wheel {
+  campaign_id  String   @id @db.Uuid
+  title        String
+  description  String   @default("")
+  max_attempts Int      @default(1) @db.SmallInt
+  sector       sector[]
+  campaign     campaign @relation(fields: [campaign_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}

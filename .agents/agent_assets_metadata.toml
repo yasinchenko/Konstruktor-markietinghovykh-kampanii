@@ -1,0 +1,143 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "WOu8x1ZawTPWsBG-XvBFQ"
+uri = "file://.local/conversation-workspace/files/docs/BACKLOG.md"
+type = "text"
+title = "Бэклог проекта — задачи и готовность"
+description = "41 задача: статусы, зависимости, критерии приёмки, комментарии, итерации и журнал изменений. Формат Markdown для ведения вместе с проектом."
+logical_id = "1f555026-0733-4dbf-b27c-5b5d30efd31e"
+content_hash = "sha256:e592bf57f32dbd2de9e5f022ab11889c2f2f572071317bc4080cbfb176bdc05f"
+size = 32810
+mtime_ms = 1795502840533
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/conversation:82e7f238-e5b2-4d13-b805-ae643e0d3a01/1f555026-0733-4dbf-b27c-5b5d30efd31e/c2163ab5-1247-41ca-b1c5-1441af926f3c"
+storage_version_token = "1795502859666343"
+content_type = "text/markdown"
+source_uri = "file://docs/BACKLOG.md"
+
+[[outputs]]
+id = "5zIOceRXHqWL1J0nuBsix"
+uri = "file://docs/BACKLOG.md"
+type = "text"
+title = "Бэклог — состояние первой итерации"
+description = "Обновлены статусы всех затронутых задач, результаты проверок и оставшиеся ограничения."
+logical_id = "dc4de5b7-4186-4a24-b1c6-cfec6ff45092"
+content_hash = "sha256:9ded77872e5c8e1bb3fd0b28561210845076fe0add5224a42f6bcf46858f08d6"
+size = 36989
+mtime_ms = 1795504102587
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:5aaa6f3d-5145-4d34-bc27-698c6b8846ce/dc4de5b7-4186-4a24-b1c6-cfec6ff45092/935bfcd0-6bd9-4dc5-a0a9-a6b1267503b8"
+storage_version_token = "1795504121954352"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "ogFZ-5rIKp0JEZDCyAMkQ"
+uri = "file://generated-artifacts/vkr/CampoView_VKR_Chapters_1-2.docx"
+type = "word_document"
+title = "Первые две главы ВКР — Word"
+description = "Редактируемая рабочая редакция: анализ предметной области и проектирование CampoView. 4 схемы, 12 таблиц, 24 источника."
+logical_id = "db357e0a-77fb-473f-8c89-852d7527b16a"
+content_hash = "sha256:769f0894e84801e4ead38520e7c98ab28fd681fbacd2406be9f62f7dc7781ea5"
+size = 251204
+mtime_ms = 1795859815006
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:5aaa6f3d-5145-4d34-bc27-698c6b8846ce/db357e0a-77fb-473f-8c89-852d7527b16a/dffde0d8-a2fb-47ff-a298-d72c80b3df43"
+storage_version_token = "1795859891877243"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "kkVc7ptkqW6nFTbnS6ZoI"
+uri = "file://generated-artifacts/vkr/CampoView_VKR_Chapters_1-2.pdf"
+type = "pdf"
+title = "Первые две главы ВКР — PDF"
+description = "Версия для чтения: 37 страниц с библиографией. Подготовлена из того же текста; разбиение на страницы может отличаться от Word."
+logical_id = "f460bda6-a140-4171-9b4e-3056d6eb0b53"
+content_hash = "sha256:31144925401dd418dd5b88df87a44d4b7e63a303dc96c9c28d469d4924aa7c7b"
+size = 384746
+mtime_ms = 1795859815346
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:5aaa6f3d-5145-4d34-bc27-698c6b8846ce/f460bda6-a140-4171-9b4e-3056d6eb0b53/16fc628f-a471-407a-810a-464cbb175658"
+storage_version_token = "1795859893908669"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "sOAt7c7_OocKFn1mKhbiz"
+uri = "file://generated-artifacts/vkr/CampoView_VKR_Chapters_1-2_Revised.docx"
+type = "word_document"
+title = "Сокращённые главы ВКР — Word"
+description = "Обновлённая рабочая редакция: предметное описание CampoView и расширенная роль ИИ в подготовке целой кампании. Шрифт 14, интервал 1,5."
+logical_id = "c5f5a1e1-1c32-4872-b03a-c9e83792f246"
+content_hash = "sha256:9c6047aa165e5bc2d0bdceaf83f08ff62451f75e6860cd2bb640464a306f80a6"
+size = 242779
+mtime_ms = 1795873616458
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:5aaa6f3d-5145-4d34-bc27-698c6b8846ce/c5f5a1e1-1c32-4872-b03a-c9e83792f246/3b0b0ac3-b68f-4178-a1c8-cac6b6850fe7"
+storage_version_token = "1795873811651461"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "IkHp69QtTH6SmJKpPG1z8"
+uri = "file://generated-artifacts/vkr/CampoView_VKR_Chapters_1-2_Revised.pdf"
+type = "pdf"
+title = "Сокращённые главы ВКР — PDF"
+description = "25 страниц с библиографией вместо 37. Сохранены 4 схемы и 24 источника, осталось 6 таблиц. Пагинация Word может отличаться."
+logical_id = "d116efad-e277-4f32-b3bf-0179099b2ccc"
+content_hash = "sha256:9bff1993fe8704f7804d751301588713470c875896b5d5e120b64ada6b5c5765"
+size = 355582
+mtime_ms = 1795873616902
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:5aaa6f3d-5145-4d34-bc27-698c6b8846ce/d116efad-e277-4f32-b3bf-0179099b2ccc/18cf03f0-49ac-4976-9949-3021b984fe1a"
+storage_version_token = "1795873812928978"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "eEtiKlt1UaldFLIuyFB2T"
+uri = "file://generated-artifacts/vkr/CampoView_VKR_Chapters_1-2_Updated_2026-12-06.docx"
+type = "word_document"
+title = "ВКР CampoView — обновлённые главы 1–2"
+description = "DOCX на основе вашей последней редакции. Служебные листы и согласованное объёмное задание сохранены."
+logical_id = "5eeaefc0-73c0-4802-be47-1bac532e1ce4"
+content_hash = "sha256:5d0269366bed87a785d248930469c922ef9248e0bbd9142c371dbf95754501cc"
+size = 296165
+mtime_ms = 1796560464195
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:5aaa6f3d-5145-4d34-bc27-698c6b8846ce/5eeaefc0-73c0-4802-be47-1bac532e1ce4/1ea9bbbe-107b-4d4e-a94c-55ac62e111b8"
+storage_version_token = "1796560593465275"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "muRefdeG-H8e6CSav1xYr"
+uri = "file://generated-artifacts/vkr/CampoView_VKR_Chapters_1-2_Updated_2026-12-06.pdf"
+type = "pdf"
+title = "ВКР CampoView — PDF для просмотра"
+description = "Экспорт обновлённого DOCX: 33 страницы целиком, из них главы 1–2 — 23 страницы. Оглавление проверено."
+logical_id = "44fb28d2-78e9-4844-bfee-f56b18cd287b"
+content_hash = "sha256:ebb5243faf8c414fa906fc75d572ee882aa1f47a9346466fac72bbc58e253ad2"
+size = 535434
+mtime_ms = 1796560465487
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:5aaa6f3d-5145-4d34-bc27-698c6b8846ce/44fb28d2-78e9-4844-bfee-f56b18cd287b/df7761c1-92c7-4ab8-bbb6-14f7b4553188"
+storage_version_token = "1796560594806039"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "yJdOeTAr8BSFflZIffsL4"
+uri = "file://generated-artifacts/vkr/CampoView_VKR_Chapters_1-3_2026-12-06.docx"
+type = "word_document"
+title = "ВКР CampoView — главы 1–3"
+description = "Объединённый DOCX на основе вашего последнего файла. Добавлена глава 3; авторские правки в главах 1–2, служебные листы и задание сохранены."
+logical_id = "46449dd4-4bc9-478d-aec5-e51c382b9b6d"
+content_hash = "sha256:045d76fca8bf8071f2d8fd3aaed7e4befc7a55b33c309e40e5a40ecc9a56304a"
+size = 794842
+mtime_ms = 1796574232113
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:5aaa6f3d-5145-4d34-bc27-698c6b8846ce/46449dd4-4bc9-478d-aec5-e51c382b9b6d/9c76b26b-aa41-4c5d-b886-b042cf20657b"
+storage_version_token = "1796574443302102"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "DDViT9pIo_XG5s6UgIt8O"
+uri = "file://generated-artifacts/vkr/CampoView_VKR_Chapter_3_2026-12-06.pdf"
+type = "pdf"
+title = "Глава 3 — реализация и испытания"
+description = "Только новая глава для чтения: 13 страниц, четыре таблицы и снимок интерфейса. В общем отчёте — страницы 31–43."
+logical_id = "cff16c29-7f4e-48e9-9a60-5b625bd973c6"
+content_hash = "sha256:5ba79a88002b3b76c787d6494c33d68a7de512959ae97b39492a9602b2890070"
+size = 422539
+mtime_ms = 1796574285193
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:5aaa6f3d-5145-4d34-bc27-698c6b8846ce/cff16c29-7f4e-48e9-9a60-5b625bd973c6/53e59022-5d75-4570-a4dc-d78dca121fa8"
+storage_version_token = "1796574444627513"
+content_type = "application/pdf"
